@@ -1,0 +1,56 @@
+name: Auto Renew Bot-hosting (hardened)
+
+on:
+  schedule:
+    - cron: '00 22 */2 * *' # UTC，按自身服务到期时间调整
+  workflow_dispatch:
+
+# 最小权限：不再删除运行记录，无需 actions: write
+permissions:
+  contents: read
+
+jobs:
+  Renew-bot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ⚙ 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 🛠️ 安装依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-utils xdotool fonts-noto-cjk jq curl
+          pip install seleniumbase requests
+          seleniumbase install chromedriver
+
+      # SECURITY: 使用仓库内已审阅的固定版本脚本；不再从外部域名实时拉取执行
+      - name: ⚙ 设置代理 (sing-box, vendored)
+        continue-on-error: true
+        env:
+          NODE_LINK: ${{ secrets.NODE_LINK }}
+          SING_BOX_VERSION: '1.13.16'
+        run: bash .github/scripts/setup_proxy.sh
+
+      - name: 🚀 运行续期脚本
+        env:
+          EMAIL: ${{ secrets.EMAIL }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: xvfb-run --auto-servernum python3 app.py
+
+      - name: 🧽 清理进程和临时文件
+        if: always()
+        run: |
+          pkill -f sing-box || true
+          pkill -f chromedriver || true
+          pkill -f chrome || true
+          pkill -f Xvfb || true
+          rm -f sing-box sing-box-config.json sing-box.log sing-box-*.tar.gz
+
+      # 不再自动删除工作流运行记录，保留完整审计轨迹。

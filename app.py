@@ -535,6 +535,36 @@ def main():
                 new_page_text = sb.get_page_text() + "\n" + sb.get_page_source()
             except Exception:
                 new_page_text = sb.get_page_source()
+
+            # ---- 诊断输出：帮助定位续期是否真正生效 ----
+            print("[diag] ===== 续期后页面诊断开始 =====")
+            try:
+                btns = js(sb, "return Array.from(document.querySelectorAll('button')).map(b => (b.innerText||'').trim()).filter(Boolean).join(' | ')", "")
+                print(f"[diag] 页面按钮文本: {str(btns)[:600]}")
+            except Exception as e:
+                print(f"[diag] 按钮提取失败: {e}")
+            try:
+                metas = js(sb, "return Array.from(document.querySelectorAll('[class*=\"st-meta\"]')).map(e => (e.innerText||'').trim()).filter(Boolean).join(' | ')", "")
+                print(f"[diag] st-meta 全部: {str(metas)[:400]}")
+            except Exception as e:
+                print(f"[diag] st-meta 提取失败: {e}")
+            try:
+                # 抓取所有形如日期的文本（含本月月份），用于对比
+                date_hits = re.findall(r"\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4}", new_page_text)
+                print(f"[diag] 页面日期候选(前20): {date_hits[:20]}")
+            except Exception as e:
+                print(f"[diag] 日期提取失败: {e}")
+            try:
+                plain = sb.get_page_text()
+                for kw in ["Renewal cooldown", "Renew in", "Renew free plan", "success", "Success"]:
+                    idx = plain.find(kw)
+                    if idx >= 0:
+                        print(f"[diag] 命中 '{kw}': ...{plain[max(0,idx-60):idx+120].replace(chr(10),' ')}...")
+            except Exception as e:
+                print(f"[diag] 关键词扫描失败: {e}")
+            print(f"[diag] current_expiry(续期前)={current_expiry}")
+            print("[diag] ===== 续期后页面诊断结束 =====")
+
             new_expiry = get_expiry_from_dom(sb) or extract_expiry_date(new_page_text)
             new_match = re.search(r"(?:Renewal cooldown|Renew in)\s+(\d{1,2}:\d{2}:\d{2})", new_page_text)
             if new_match:

@@ -542,17 +542,20 @@ def main():
                 print(f"续期按钮点击失败: {e}")
 
             # 点击后先不刷新，等待后端处理并观察弹窗状态
-            sb.sleep(10)
+            sb.sleep(12)
             try:
                 after = js(sb, """
                     var d = document.querySelector('[role="dialog"]');
                     var dm = document.querySelector('[class*="st-meta"]');
+                    var dtxt = d ? (d.innerText||'').replace(/\\n/g,' ').slice(0,700) : 'NO_DIALOG';
                     return 'dialog=' + (d ? 'present' : 'gone') +
-                           ' | st-meta=' + (dm ? (dm.innerText||'').trim() : 'none');
+                           ' | st-meta=' + (dm ? (dm.innerText||'').trim() : 'none') +
+                           ' | dialogText=' + dtxt;
                 """, "")
-                print(f"[diag] 点击后10s: {str(after)[:300]}")
+                print(f"[diag] 点击后12s: {str(after)[:1100]}")
             except Exception as e:
                 print(f"[diag] 点击后状态诊断失败: {e}")
+            sb.sleep(8)
             sb.refresh()
             print("⏳ 等待新的过期时间...")
             sb.wait_for_ready_state_complete()

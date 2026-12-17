@@ -596,6 +596,18 @@ def main():
             print(f"[diag] current_expiry(续期前)={current_expiry}")
             print("[diag] ===== 续期后页面诊断结束 =====")
 
+            # 站点已明确禁止自动化续期：直接判定，避免误报"成功"或"未知"
+            if re.search(r"Automatic renewals are not allowed|Renew from your own browser", new_page_text, re.I):
+                print("❌ 站点明确拒绝自动续期（Automatic renewals are not allowed），需本人浏览器手动续期")
+                send_telegram_message(
+                    format_notification(
+                        "❌ 自动续期被站点拒绝",
+                        extra="请在自己的浏览器中手动续期（本工具已无法自动续期）",
+                        expiry_date=current_expiry or "（未获取到）"
+                    )
+                )
+                return
+
             new_expiry = get_expiry_from_dom(sb) or extract_expiry_date(new_page_text)
             new_match = re.search(r"(?:Renewal cooldown|Renew in)\s+(\d{1,2}:\d{2}:\d{2})", new_page_text)
             if new_match:

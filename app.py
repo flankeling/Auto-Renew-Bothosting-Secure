@@ -513,18 +513,46 @@ def main():
 
             # 点击续期按钮
             print("⏳ 等待续期按钮可用并点击...")
-            time.sleep(5) 
+            time.sleep(5)
+
+            # ---- 诊断: 弹窗内按钮详情 ----
+            print("[diag] ===== 弹窗按钮诊断 =====")
+            try:
+                dlg = js(sb, """
+                    var d = document.querySelector('[role="dialog"]');
+                    if (!d) return 'NO_DIALOG';
+                    var bs = Array.from(d.querySelectorAll('button')).map(function(b){
+                        return (b.innerText||'').trim() + ' [class=' + (b.className||'') + ' disabled=' + b.disabled + ']';
+                    });
+                    var txt = (d.innerText||'').replace(/\\n/g,' ').slice(0, 500);
+                    return 'BUTTONS: ' + bs.join(' || ') + ' ;; TEXT: ' + txt;
+                """, "")
+                print(f"[diag] dialog: {str(dlg)[:900]}")
+            except Exception as e:
+                print(f"[diag] dialog 诊断失败: {e}")
+            print("[diag] ===== 弹窗按钮诊断结束 =====")
 
             modal_button_clicked = False
             try:
-                selector = 'div[role="dialog"] button.btn-primary' 
+                selector = 'div[role="dialog"] button.btn-primary'
                 sb.click(selector, timeout=8)
                 modal_button_clicked = True
                 print("✅ 已点击续期按钮")
             except Exception as e:
                 print(f"续期按钮点击失败: {e}")
 
-            sb.sleep(5)
+            # 点击后先不刷新，等待后端处理并观察弹窗状态
+            sb.sleep(10)
+            try:
+                after = js(sb, """
+                    var d = document.querySelector('[role="dialog"]');
+                    var dm = document.querySelector('[class*="st-meta"]');
+                    return 'dialog=' + (d ? 'present' : 'gone') +
+                           ' | st-meta=' + (dm ? (dm.innerText||'').trim() : 'none');
+                """, "")
+                print(f"[diag] 点击后10s: {str(after)[:300]}")
+            except Exception as e:
+                print(f"[diag] 点击后状态诊断失败: {e}")
             sb.refresh()
             print("⏳ 等待新的过期时间...")
             sb.wait_for_ready_state_complete()

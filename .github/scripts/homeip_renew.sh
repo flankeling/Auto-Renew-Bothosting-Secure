@@ -2,7 +2,7 @@
 # 家宽 OpenVPN 整机隧道 + 续期（移植自 Auto-Renew-Bothosting）
 set -uo pipefail
 curl -fsSL "$HOMEIP_URL" -o /tmp/homeip.yaml
-python3 -c "import yaml,json;doc=yaml.safe_load(open('/tmp/homeip.yaml'));nodes=doc if isinstance(doc,list) else (doc.get('nodes') or doc.get('homeip') or doc.get('data') or []);out=[{'name':n,'ip':n} if isinstance(n,str) else n for n in nodes];json.dump(out,open('/tmp/nodes.json','w'));print('nodes:',len(out))"
+python3 -c "import yaml,json,re;doc=yaml.safe_load(open('/tmp/homeip.yaml'));nodes=[n for n in (doc.get('proxies') or []) if isinstance(n,dict) and n.get('type')=='openvpn'];out=[{'name':n.get('name',''),'ip':n.get('server',''),'port':n.get('port',80),'proto':n.get('proto','tcp')} for n in nodes];score=lambda n: float((re.match(r'([0-9]+(?:\.[0-9]+)?)%',str(n['name'])) or [0,0])[1]);out.sort(key=lambda n:(0 if str(n['proto']).lower()=='tcp' else 1,-score(n)));json.dump(out,open('/tmp/nodes.json','w'));print('nodes:',len(out))"
 NODE_COUNT=$(python3 -c "import json;print(len(json.load(open('/tmp/nodes.json'))))")
 echo "候选节点数: $NODE_COUNT"
 ORIG_IP=$(curl -s -m 10 https://api.ipify.org || echo unknown)
@@ -18,9 +18,9 @@ for i in $(seq 0 $((MAX_TRIES-1))); do
 NODE_NAME=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('name',''))")
 NODE_IP=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('ip',''))")
 NODE_PORT=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('port',80))")
-NODE_COUNTRY=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('country',''))")
-echo "===== 尝试节点 $((i+1))/$MAX_TRIES: $NODE_NAME $NODE_COUNTRY ${NODE_IP%.*}.x:$NODE_PORT ====="
-sed -e "s/^remote .*/remote $NODE_IP $NODE_PORT/" -e "s/^auth-user-pass.*/auth-user-pass \/tmp\/auth.txt/" /tmp/template.ovpn > /tmp/client.ovpn
+NODE_PROTO=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('proto','tcp'))")
+echo "===== 尝试节点 $((i+1))/$MAX_TRIES: $NODE_NAME $NODE_PROTO ${NODE_IP%.*}.x:$NODE_PORT ====="
+sed -e "s/^remote .*/remote $NODE_IP $NODE_PORT/" -e "s/^proto .*/proto $NODE_PROTO/" -e "s/^auth-user-pass.*/auth-user-pass \/tmp\/auth.txt/" /tmp/template.ovpn > /tmp/client.ovpn
 grep -q "^auth-user-pass" /tmp/client.ovpn || echo "auth-user-pass /tmp/auth.txt" >> /tmp/client.ovpn
 sudo openvpn --config /tmp/client.ovpn --daemon --log /tmp/openvpn.log --writepid /tmp/openvpn.pid
 ok=0

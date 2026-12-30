@@ -368,7 +368,7 @@ def main():
         print(f"🔗 挂载代理: {PROXY_SERVER}")
         sb_kwargs["proxy"] = PROXY_SERVER
     else:
-        print("🍭 未使用代理，直连访问")
+        print("🌐 整机家宽隧道出口（非本地代理）" if os.environ.get("NODE_FAILOVER") == "1" else "🍭 未使用代理，直连访问")
 
     with SB(**sb_kwargs) as sb:
         try:

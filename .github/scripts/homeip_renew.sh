@@ -25,13 +25,13 @@ grep -q "^auth-user-pass" /tmp/client.ovpn || echo "auth-user-pass /tmp/auth.txt
 sudo openvpn --config /tmp/client.ovpn --daemon --log /tmp/openvpn.log --writepid /tmp/openvpn.pid
 ok=0
 for t in $(seq 1 30); do
-if grep -q "Initialization Sequence Completed" /tmp/openvpn.log 2>/dev/null; then ok=1; break; fi
-if grep -qi "AUTH_FAILED" /tmp/openvpn.log 2>/dev/null; then break; fi
+if sudo grep -q "Initialization Sequence Completed" /tmp/openvpn.log 2>/dev/null; then ok=1; break; fi
+if sudo grep -qi "AUTH_FAILED" /tmp/openvpn.log 2>/dev/null; then break; fi
 sleep 2
 done
 if [ "$ok" != "1" ]; then
 echo "节点 $NODE_NAME 隧道未建立，日志尾部:"
-tail -n 20 /tmp/openvpn.log || true
+sudo tail -n 20 /tmp/openvpn.log || true
 sudo pkill openvpn || true
 sleep 3
 sudo cp /tmp/resolv.conf.bak /etc/resolv.conf || true

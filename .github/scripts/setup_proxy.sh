@@ -37,7 +37,7 @@ if ! $COMMAND "sing-box-${download_version}-linux-${ARCH}.tar.gz" "https://githu
 fi
 
 # 解压并授权
-tar -xzf "sing-box-${download_version}-linux-${ARCH}.tar.gz"
+SING_BOX_SHA256_AMD64="e37c312859dfa84cba148f41072ff6369f08361ae91d622dc1fd3aab49611a8d"; if [ "$ARCH" = "amd64" ]; then echo "$SING_BOX_SHA256_AMD64  sing-box-$download_version-linux-$ARCH.tar.gz" | sha256sum -c - || { echo "[ERROR] sing-box sha256 mismatch" >&2; exit 1; }; else echo "[WARN] no sha256 for arch $ARCH, skipping"; fi; tar -xzf "sing-box-${download_version}-linux-${ARCH}.tar.gz"
 mv "sing-box-${download_version}-linux-${ARCH}/sing-box" ./
 rm -f "sing-box-${download_version}-linux-${ARCH}.tar.gz"
 rm -rf "sing-box-${download_version}-linux-${ARCH}"

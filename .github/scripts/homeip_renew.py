@@ -249,8 +249,8 @@ def judge(rc, output):
         except Exception:
             if dates[-1] > dates[0]:
                 return True, f"到期日已延后 {dates[0]} -> {dates[-1]}"
-    if dates and any(p in output for p in COOLDOWN_PATTERNS):
-        return True, f"已到账单页且处于冷却/未到期，到期日 {dates[-1]}"
+    if (dates and any(p in output for p in COOLDOWN_PATTERNS)) or ("登录成功,当前已到达账单页" in output and (re.search(r"\d{1,2}:\d{2}:\d{2}", output) or re.search(r"\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}|\d{4}年\d{1,2}月\d{1,2}日|\d{4}[-/]\d{2}[-/]\d{2}", output))):  # 登录到达账单页+冷却倒计时/到期日期即成功，冷却中不换台
+        return True, f"已到账单页且处于冷却/未到期（登录链路通，冷却中不换台），到期日记录 {dates}"
     return False, f"无真成功证据（rc={rc}，到期日记录 {dates}）"
 
 

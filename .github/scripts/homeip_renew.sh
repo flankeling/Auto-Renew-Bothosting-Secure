@@ -11,7 +11,7 @@ sudo cp /etc/resolv.conf /tmp/resolv.conf.bak || true
 curl -fsSL "$OVPN_URL" -o /tmp/template.ovpn
 printf '%s\n%s\n' "$OVPN_USER" "$OVPN_PASS" > /tmp/auth.txt
 chmod 600 /tmp/auth.txt
-MAX_TRIES=3
+MAX_TRIES=8
 if [ "$NODE_COUNT" -lt "$MAX_TRIES" ]; then MAX_TRIES=$NODE_COUNT; fi
 renew_done=0
 for i in $(seq 0 $((MAX_TRIES-1))); do
@@ -20,11 +20,18 @@ NODE_IP=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print
 NODE_PORT=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('port',80))")
 NODE_PROTO=$(python3 -c "import json;n=json.load(open('/tmp/nodes.json'))[$i];print(n.get('proto','tcp'))")
 echo "===== 尝试节点 $((i+1))/$MAX_TRIES: $NODE_NAME $NODE_PROTO ${NODE_IP%.*}.x:$NODE_PORT ====="
+if [ "$NODE_PROTO" != "udp" ]; then
+if ! timeout 5 bash -c "cat < /dev/null > /dev/tcp/$NODE_IP/$NODE_PORT" 2>/dev/null; then
+echo "预检不通，跳过"
+continue
+fi
+echo "预检通过"
+fi
 sed -e "s/^remote .*/remote $NODE_IP $NODE_PORT/" -e "s/^proto .*/proto $NODE_PROTO/" -e "s/^auth-user-pass.*/auth-user-pass \/tmp\/auth.txt/" /tmp/template.ovpn > /tmp/client.ovpn
 grep -q "^auth-user-pass" /tmp/client.ovpn || echo "auth-user-pass /tmp/auth.txt" >> /tmp/client.ovpn
 sudo openvpn --config /tmp/client.ovpn --daemon --log /tmp/openvpn.log --writepid /tmp/openvpn.pid
 ok=0
-for t in $(seq 1 30); do
+for t in $(seq 1 20); do
 if sudo grep -q "Initialization Sequence Completed" /tmp/openvpn.log 2>/dev/null; then ok=1; break; fi
 if sudo grep -qi "AUTH_FAILED" /tmp/openvpn.log 2>/dev/null; then break; fi
 sleep 2

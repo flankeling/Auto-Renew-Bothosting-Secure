@@ -6,7 +6,6 @@ on:
     - cron: '0 10 * * *'  # UTC，北京时间 18:00
   workflow_dispatch:
 
-# 最小权限：不再删除运行记录，无需 actions: write
 permissions:
   contents: read
 
@@ -33,7 +32,7 @@ jobs:
           $sw.Stop()
           Write-Host ("安装耗时: {0:N1} 秒" -f $sw.Elapsed.TotalSeconds)
 
-      # Windows 上家宽隧道整机生效，无需 sing-box 本地代理；保留步骤说明，跳过不报错
+      # Windows 家宽隧道整机生效，无需 sing-box；保留步骤，跳过不报错
       - name: ⚙ 设置代理 (Windows 跳过 sing-box)
         shell: pwsh
         env:
@@ -45,12 +44,11 @@ jobs:
             Write-Host "Windows 隧道整机生效，跳过 sing-box/setup_proxy.sh，不报错"
           }
 
-      # SECURITY: 使用仓库内已审阅的固定版本脚本；不再从外部域名实时拉取执行
       - name: 🚀 家宽隧道续期 (Windows OpenVPN，最多 3 台)
         shell: pwsh
         env:
-          BOT_USERNAME: ${{ secrets.BOT_USERNAME }}
-          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
+          EMAIL: ${{ secrets.EMAIL }}
+          PASSWORD: ${{ secrets.PASSWORD }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           HOMEIP_URL: https://cleanip.15yu.kdns.fr/homeip.yaml
@@ -61,3 +59,13 @@ jobs:
           PYTHONUNBUFFERED: "1"
           PYTHONIOENCODING: utf-8
         run: python .github/scripts/homeip_renew.py
+
+      - name: 🧹 清理 (杀 openvpn/Chrome 恢复网络)
+        if: always()
+        shell: pwsh
+        run: |
+          taskkill /IM openvpn.exe /F 2>$null
+          taskkill /IM chrome.exe /F 2>$null
+          taskkill /IM chromedriver.exe /F 2>$null
+          Write-Host "清理完成"
+          exit 0

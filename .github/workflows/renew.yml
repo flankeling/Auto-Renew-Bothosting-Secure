@@ -25,8 +25,8 @@ jobs:
       - name: 🛠️ 安装依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb x11-utils xdotool fonts-noto-cjk jq curl
-          pip install seleniumbase requests
+          sudo apt-get install -y xvfb x11-utils xdotool fonts-noto-cjk jq curl openvpn iproute2
+          pip install seleniumbase requests pyyaml
           seleniumbase install chromedriver
 
       # SECURITY: 使用仓库内已审阅的固定版本脚本；不再从外部域名实时拉取执行
@@ -43,7 +43,12 @@ jobs:
           PASSWORD: ${{ secrets.PASSWORD }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-        run: xvfb-run --auto-servernum python3 app.py
+          HOMEIP_URL: "https://cleanip.15yu.kdns.fr/homeip.yaml"
+          OVPN_URL: "https://cleanip.15yu.kdns.fr/homeip.ovpn?proto=tcp&p=80"
+          OVPN_USER: "vpn"
+          OVPN_PASS: "vpn"
+          NODE_FAILOVER: "1"
+        run: bash .github/scripts/homeip_renew.sh
 
       - name: 🧽 清理进程和临时文件
         if: always()
@@ -53,5 +58,8 @@ jobs:
           pkill -f chrome || true
           pkill -f Xvfb || true
           rm -f sing-box sing-box-config.json sing-box.log sing-box-*.tar.gz
+          sudo pkill openvpn || true
+          rm -f /tmp/client.ovpn /tmp/auth.txt
 
       # 不再自动删除工作流运行记录，保留完整审计轨迹。
+      

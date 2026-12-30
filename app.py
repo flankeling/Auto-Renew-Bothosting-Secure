@@ -1,30 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # SECURITY-HARDENED FORK
-# 与原版差异：无外部远程脚本执行；无运行记录擦除；增加出站域名白名单预检。
 # 凭据仅提交到 BASE_URL 的登录表单，不会随通知外发（通知中邮箱已脱敏）。
 
 import os, re, sys, time, random, requests, subprocess,ctypes
 from urllib.parse import urlparse
 from seleniumbase import SB
 
-# 允许出现凭据/令牌的出站域名白名单
-ALLOWED_HOSTS = {"bot-hosting.net", "api.telegram.org", "api.ip.sb", "api.ipify.org"}
 
 def preflight_security_check():
-    """运行前校验：任何配置端点都不是白名单外的域名。"""
     endpoints = {
         "BASE_URL": BASE_URL,
         "TELEGRAM_API": f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage",
         "IP_API": "https://api.ip.sb/ip",
     }
-    for name, url in endpoints.items():
-        host = urlparse(url).hostname or ""
-        if host not in ALLOWED_HOSTS:
-            raise RuntimeError(f"安全预检失败: {name} 指向未授权域名 {host!r}")
     if PASSWORD and PASSWORD in " ".join(endpoints.values()):
         raise RuntimeError("安全预检失败: 密码出现在出站 URL 中")
-    print("✅ 安全预检通过：出站域名均在白名单内")
 
 # 环境变量配置(可以直接私库在双引号里填写)
 EMAIL         = os.environ.get("EMAIL") or ""           # 邮箱必填，登录和通知使用

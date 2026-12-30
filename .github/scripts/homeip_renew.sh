@@ -60,6 +60,7 @@ rc=${PIPESTATUS[0]}
 set -e
 if grep -q "Turnstile 验证未通过" /tmp/app.log; then rc=42; fi
 if grep -q "登录失败" /tmp/app.log; then rc=42; fi
+if grep -qE "error=disconnect|未到达账单页|续期未完成|账单页跳转失败" /tmp/app.log; then rc=42; fi
 if [ "$rc" = "0" ]; then
 echo "✅ 续期流程完成"
 renew_done=1

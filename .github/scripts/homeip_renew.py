@@ -36,7 +36,7 @@ OPENVPN_CANDIDATES = [
 FAIL_PATTERNS = [
     "error=disconnect", "未到达账单页", "Turnstile 验证未通过",
     "登录失败", "登录超时", "未进入账单", "账单页加载失败",
-    "error=login", "AUTH_FAILED",
+    "error=login", "AUTH_FAILED", "Turnstile 验证最终未通过", "自动续期被站点拒绝",
 ]
 COOLDOWN_PATTERNS = ["冷却", "倒计时", "尚未到期", "未到续期", "还不能续期", "无需续期"]
 IP_RE = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b")
@@ -238,7 +238,7 @@ def judge(rc, output):
     hit = [p for p in FAIL_PATTERNS if p in output]
     if hit:
         return False, f"命中失败标志 {hit}"
-    dates = re.findall(r"到期日[^0-9]*(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?)", output)
+    dates = re.findall(r"到期日(?:期)?[^0-9]*(\d{4}[-/]\d{2}[-/]\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?)", output)
     if "续期成功" in output:
         return True, f"日志有续期成功，到期日记录 {dates}"
     if len(dates) >= 2:

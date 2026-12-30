@@ -39,3 +39,13 @@
 - Secret（`EMAIL`/`PASSWORD`）只应填在你自己仓库的 Actions Secrets 中，不要写进代码。
 - 若 fork 他人仓库，每次同步上游改动前先跑 `python3 verify.py`。
 - `NODE_LINK` 属于第三方代理服务，节点供应商本身可见你的流量；请自行评估。
+
+
+## 2026-12-30 Windows 迁移后实话更新
+
+- 工作流已迁到 `windows-latest`，actions 固定 SHA（checkout v4 / setup-python v5），`permissions: contents: read`，cron 一天两次不变，不删运行记录。
+- 家宽隧道由仓库内 `.github/scripts/homeip_renew.py` 编排：cleanip 名单 12 线程并发测活（5 秒超时），只留连通、TCP 优先纯净度降序，最多试 3 台；逐台用 OpenVPN for Windows 建隧道，先验证出口 IP 真变化再跑 `app.py`（`NODE_FAILOVER=1`）；登录/Turnstile/disconnect 等失败换下一台；真成功看日志到期日期/冷却原文，不看绿色对勾，失败不假成功；日志 IP 打码，TG 未配时兜底通知跳过不报错；每台结束杀 openvpn 恢复网络。
+- OpenVPN：优先用 runner 已有 `openvpn.exe`，没有则下载官方 Windows MSI 静默安装（`/qn`，旧 NSIS `/S` 已停发）并验证存在。
+- `app.py` 已删域名白名单自查，只保留“密码不能出现在出站 URL”的检查；不要再声称有白名单拦截。
+- `setup_proxy.sh`（Windows 上跳过 sing-box，不报错）下载 sing-box linux-amd64 后做 sha256 校验（官方 digest `e37c312859dfa84cba148f41072ff6369f08361ae91d622dc1fd3aab49611a8d`），不符报错退出；其他架构无校验值时打印警告跳过。
+- 未动 Secrets，未改 `app.py` 续期主逻辑。

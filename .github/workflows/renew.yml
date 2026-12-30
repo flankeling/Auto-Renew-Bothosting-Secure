@@ -12,54 +12,52 @@ permissions:
 
 jobs:
   Renew-bot:
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: ⚙ 设置 Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
 
       - name: 🛠️ 安装依赖
+        shell: pwsh
         run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb x11-utils xdotool fonts-noto-cjk jq curl openvpn iproute2
-          pip install seleniumbase requests pyyaml
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          python -m pip install --disable-pip-version-check seleniumbase requests pyyaml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           seleniumbase install chromedriver
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sw.Stop()
+          Write-Host ("安装耗时: {0:N1} 秒" -f $sw.Elapsed.TotalSeconds)
 
-      # SECURITY: 使用仓库内已审阅的固定版本脚本；不再从外部域名实时拉取执行
-      - name: ⚙ 设置代理 (sing-box, vendored)
-        continue-on-error: true
+      # Windows 上家宽隧道整机生效，无需 sing-box 本地代理；保留步骤说明，跳过不报错
+      - name: ⚙ 设置代理 (Windows 跳过 sing-box)
+        shell: pwsh
         env:
           NODE_LINK: ${{ secrets.NODE_LINK }}
-          SING_BOX_VERSION: '1.13.16'
-        run: bash .github/scripts/setup_proxy.sh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NODE_LINK)) {
+            Write-Host "未配置 NODE_LINK，跳过代理设置（家宽隧道整机生效）"
+          } else {
+            Write-Host "Windows 隧道整机生效，跳过 sing-box/setup_proxy.sh，不报错"
+          }
 
-      - name: 🚀 运行续期脚本
+      # SECURITY: 使用仓库内已审阅的固定版本脚本；不再从外部域名实时拉取执行
+      - name: 🚀 家宽隧道续期 (Windows OpenVPN，最多 3 台)
+        shell: pwsh
         env:
-          EMAIL: ${{ secrets.EMAIL }}
-          PASSWORD: ${{ secrets.PASSWORD }}
+          BOT_USERNAME: ${{ secrets.BOT_USERNAME }}
+          BOT_PASSWORD: ${{ secrets.BOT_PASSWORD }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          HOMEIP_URL: "https://cleanip.15yu.kdns.fr/homeip.yaml"
-          OVPN_URL: "https://cleanip.15yu.kdns.fr/homeip.ovpn?proto=tcp&p=80"
-          OVPN_USER: "vpn"
-          OVPN_PASS: "vpn"
+          HOMEIP_URL: https://cleanip.15yu.kdns.fr/homeip.yaml
+          OVPN_URL: https://cleanip.15yu.kdns.fr/homeip.ovpn?proto=tcp&p=80
+          OVPN_USER: vpn
+          OVPN_PASS: vpn
           NODE_FAILOVER: "1"
-        run: bash .github/scripts/homeip_renew.sh
-
-      - name: 🧽 清理进程和临时文件
-        if: always()
-        run: |
-          pkill -f sing-box || true
-          pkill -f chromedriver || true
-          pkill -f chrome || true
-          pkill -f Xvfb || true
-          rm -f sing-box sing-box-config.json sing-box.log sing-box-*.tar.gz
-          sudo pkill openvpn || true
-          rm -f /tmp/client.ovpn /tmp/auth.txt
-
-      # 不再自动删除工作流运行记录，保留完整审计轨迹。
-      
+          PYTHONUNBUFFERED: "1"
+          PYTHONIOENCODING: utf-8
+        run: python .github/scripts/homeip_renew.py

@@ -159,7 +159,7 @@ def ensure_openvpn():
             for chunk in r.iter_content(1 << 20): f.write(chunk)
     # MSI 静默安装（等价旧 /S）；带 TAP/DCO 驱动，runner 为管理员
     rc = subprocess.run(["msiexec", "/i", str(msi), "/qn", "/norestart",
-                         "ADDLOCAL=OpenVPN,OpenVPN.GUI,Drivers,Drivers.TAPWindows6,Drivers.Wintun,Drivers.OvpnDco"],
+                         "ALLUSERS=1", "/l*v", str(Path(tempfile.gettempdir()) / "openvpn-msi.log")],
                         timeout=600).returncode
     log(f"OpenVPN 安装退出码 {rc}，耗时 {time.time()-t0:.1f} 秒")
     exe = find_openvpn()
